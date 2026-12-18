@@ -111,6 +111,8 @@ class External_Updates {
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-external-updates-api.php';
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-external-updates-v3.php';
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-external-updates-v3-upgrade.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-external-updates-admin.php';
 
 		$this->loader = new External_Updates_Loader();
@@ -182,6 +184,20 @@ class External_Updates {
 		
 		// add filters for EDD addon info
 		$this->loader->add_filter( 'edd_api_button_args', $plugin_admin, 'edd_api_button_args', 10, 1 );
+
+		// AyeCode v3 beta channel: the card on AyeCode Connect's settings screen (Connect 2 or 3, whichever is
+		// there once every plugin has loaded), its AJAX steps, and no background auto-update from version 2 to 3
+		// (the first v3 build of a plugin, or a 3.x core offer on any site, which also gets a warning under it on
+		// the Plugins screen).
+		$this->loader->add_action( 'plugins_loaded', 'External_Updates_V3', 'register_screen', 20 );
+		$this->loader->add_action( 'wp_ajax_exup_v3', 'External_Updates_V3', 'ajax' );
+		$this->loader->add_filter( 'auto_update_plugin', 'External_Updates_V3', 'auto_update_plugin', 9999, 2 );
+		$this->loader->add_action( 'load-plugins.php', 'External_Updates_V3', 'register_update_messages' );
+
+		// The upgrade screen (slug ayecode-v3-upgrade) that the card, AyeCode Connect and the update notices lead to.
+		$this->loader->add_action( 'admin_menu', 'External_Updates_V3_Upgrade', 'register_menu' );
+		$this->loader->add_action( 'network_admin_menu', 'External_Updates_V3_Upgrade', 'register_menu' );
+		$this->loader->add_action( 'wp_ajax_' . External_Updates_V3_Upgrade::AJAX, 'External_Updates_V3_Upgrade', 'ajax' );
 
 	}
 	
